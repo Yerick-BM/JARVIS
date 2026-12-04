@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S. // Local Neural Filesystem Core</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="neural-canvas"></canvas>
+  <div id="node-tooltip" class="node-tooltip hidden"></div>
+
+  <div class="hud-overlay">
+    <!-- Top Header Bar -->
+    <header class="hud-top">
+      <div class="brand">
+        <span class="pulse-dot" id="conn-dot"></span>
+        <div>
+          <h1>J.A.R.V.I.S.</h1>
+          <span class="subtitle">NEURAL FILESYSTEM CORE // LOCAL</span>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="control-group">
+          <label for="model-select">MODELO</label>
+          <select id="model-select"></select>
+        </div>
+
+        <div class="control-group">
+          <label for="tts-select">VOZ</label>
+          <select id="tts-select">
+            <option value="piper">Piper (Rápido)</option>
+            <option value="f5_tts">F5-TTS (Mi Voz)</option>
+          </select>
+        </div>
+
+        <button id="voice-modal-btn" class="hud-btn" title="Grabar o subir tu voz para F5-TTS">
+          CLONAR MI VOZ
+        </button>
+
+        <button id="wake-btn" class="hud-btn active" title="Activar/Desactivar detección 'Hey Jarvis'">
+          <span class="btn-dot"></span> HEY JARVIS: ON
+        </button>
+
+        <button id="clear-btn" class="hud-btn" title="Limpiar memoria de conversación">
+          LIMPIAR
+        </button>
+      </div>
+    </header>
+
+    <!-- Middle Layer: Left File Explorer Controls + Right Node Inspector -->
+    <div class="hud-middle">
+      <aside class="fs-panel">
+        <div class="fs-panel-header">
+          <span class="panel-title">RED DE ARCHIVOS</span>
+          <span class="node-count" id="node-count">0 NODOS</span>
+        </div>
+
+        <div class="quick-roots" id="quick-roots"></div>
+
+        <div class="path-row">
+          <button id="up-btn" class="mini-btn" title="Subir a carpeta padre">↑ SUBIR</button>
+          <span id="current-path" class="current-path" title="">Cargando...</span>
+        </div>
+
+        <div class="search-wrap">
+          <input type="text" id="fs-search" placeholder="Filtrar o buscar archivo..." autocomplete="off" />
+        </div>
+
+        <div id="search-results" class="search-results hidden"></div>
+
+        <div class="legend">
+          <span><i class="dot dot-dir"></i>Carpeta</span>
+          <span><i class="dot dot-code"></i>Código</span>
+          <span><i class="dot dot-doc"></i>Docs</span>
+          <span><i class="dot dot-media"></i>Media</span>
+        </div>
+        <div class="hint-text">Arrastra para rotar · Rueda para zoom · Clic en un nodo para inspeccionar · Doble clic en carpeta para entrar</div>
+      </aside>
+
+      <aside class="inspector-panel hidden" id="inspector-panel">
+        <div class="inspector-header">
+          <div>
+            <div class="inspector-badge" id="ins-badge">ARCHIVO</div>
+            <h2 id="ins-name">-</h2>
+          </div>
+          <button id="ins-close" class="mini-btn">✕</button>
+        </div>
+
+        <div class="inspector-meta">
+          <div id="ins-path" class="ins-path"></div>
+          <div class="ins-stats">
+            <span id="ins-size">-</span>
+            <span id="ins-mod">-</span>
+          </div>
+        </div>
+
+        <div class="inspector-actions">
+          <button id="ins-enter-btn" class="hud-btn active hidden">ENTRAR A CARPETA</button>
+          <button id="ins-open-btn" class="hud-btn">ABRIR EN WINDOWS</button>
+          <button id="ins-ask-btn" class="hud-btn">PREGUNTAR A JARVIS</button>
+        </div>
+
+        <pre id="ins-preview" class="ins-preview hidden"></pre>
+      </aside>
+    </div>
+
+    <!-- Bottom Status + Chat + Telemetry -->
+    <footer class="hud-bottom">
+      <div class="state-row">
+        <div class="state-pill" id="state-pill">
+          <span class="state-indicator"></span>
+          <span id="state-text">ESPERANDO "HEY JARVIS"</span>
+        </div>
+      </div>
+
+      <div class="transcript-box" id="transcript-box">
+        <div class="user-line" id="user-line"></div>
+        <div class="jarvis-line" id="jarvis-line">Red neuronal de archivos cargada. Haz clic en cualquier nodo o di "Hey Jarvis".</div>
+      </div>
+
+      <form class="input-bar" id="chat-form">
+        <button type="button" id="mic-btn" class="icon-btn mic-btn" title="Hablar ahora (Push-to-Talk)">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="23"/>
+            <line x1="8" y1="23" x2="16" y2="23"/>
+          </svg>
+        </button>
+
+        <input
+          type="text"
+          id="text-input"
+          placeholder="Escribe un comando o di 'Hey Jarvis'..."
+          autocomplete="off"
+        />
+
+        <button type="button" id="stop-btn" class="icon-btn stop-btn" title="Detener voz">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+            <rect x="6" y="6" width="12" height="12" rx="2"/>
+          </svg>
+        </button>
+
+        <button type="submit" class="send-btn">ENVIAR</button>
+      </form>
+
+      <div class="telemetry-bar">
+        <span id="tel-cpu">CPU: --%</span>
+        <span id="tel-ram">RAM: --%</span>
+        <span id="tel-tts">TTS: --</span>
+        <span id="tel-stt">STT: --</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Voice Clone Modal (F5-TTS) -->
+  <div id="voice-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="inspector-badge">F5-TTS SPANISH // CLONACIÓN LOCAL</span>
+          <h3>Configurar Mi Voz</h3>
+        </div>
+        <button id="voice-modal-close" class="mini-btn">✕</button>
+      </div>
+
+      <p class="modal-desc">
+        Graba de <strong>5 a 10 segundos</strong> hablando claro en un lugar silencioso (o sube un archivo <code>.wav</code>).
+        Whisper transcribirá tu audio automáticamente si dejas el texto vacío.
+      </p>
+
+      <div class="modal-row">
+        <button id="rec-voice-btn" class="hud-btn active">● GRABAR (8s)</button>
+        <label class="hud-btn upload-label">
+          SUBIR .WAV
+          <input type="file" id="voice-file-input" accept=".wav,audio/wav" class="hidden" />
+        </label>
+        <button id="test-voice-btn" class="hud-btn">▶ PROBAR VOZ</button>
+      </div>
+
+      <div id="voice-rec-status" class="voice-status">Estado: verificando...</div>
+
+      <label class="modal-label" for="voice-ref-text">Texto exacto del audio de referencia (opcional):</label>
+      <textarea id="voice-ref-text" rows="2" placeholder="Se autocompleta con Whisper si lo dejas vacío..."></textarea>
+
+      <div class="modal-footer">
+        <span class="hint-text">Modelo español: jpgallegoar/F5-Spanish (GPU CUDA)</span>
+        <button id="save-voice-btn" class="send-btn">GUARDAR Y ACTIVAR F5-TTS</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/main.js"></script>
+</body>
+</html>

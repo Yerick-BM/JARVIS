@@ -1,0 +1,28 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+
+# Modelos locales y muestras de voz personal (se descargan/graban en local)
+models/
+
+# Variables de entorno, logs y bases de datos
+.env
+.env.*
+*.log
+*.db
+*.sqlite
+*.sqlite3
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+websockets
+httpx
+numpy
+sounddevice
+psutil
+onnxruntime
+faster-whisper
+piper-tts
+openwakeword
