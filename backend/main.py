@@ -309,12 +309,16 @@ async def upload_reference_voice(file: UploadFile = File(...), ref_text: str = F
 
 @app.post("/api/voice/test")
 async def test_voice(req: VoiceTestRequest):
+    if jarvis._busy_lock.locked():
+        return {"ok": False, "busy": True}
+
     async def _run():
-        await jarvis.set_state("speaking", f"Probando voz ({jarvis.tts.engine})...")
-        def on_lvl(lvl: float) -> None:
-            jarvis.broadcast_threadsafe({"type": "level", "level": round(lvl, 3)})
-        await asyncio.to_thread(jarvis.tts.speak, req.text, on_lvl)
-        await jarvis.set_state("idle", "Esperando 'Hey Jarvis'")
+        async with jarvis._busy_lock:
+            await jarvis.set_state("speaking", f"Probando voz ({jarvis.tts.engine})...")
+            def on_lvl(lvl: float) -> None:
+                jarvis.broadcast_threadsafe({"type": "level", "level": round(lvl, 3)})
+            await asyncio.to_thread(jarvis.tts.speak, req.text, on_lvl)
+            await jarvis.set_state("idle", "Esperando 'Hey Jarvis'")
 
     asyncio.create_task(_run())
     return {"ok": True}

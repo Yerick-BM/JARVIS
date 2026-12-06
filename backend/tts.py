@@ -172,6 +172,8 @@ class LocalTTS:
                 self._f5_ref_cache = (ref_text_raw, proc_audio, proc_text)
 
             _, proc_audio, proc_text = self._f5_ref_cache
+            # Use fewer diffusion steps on CPU so synthesis finishes in reasonable time
+            steps = 32 if self._f5_device == "cuda" else 8
             audio_segment, final_sr, _ = infer_process(
                 proc_audio,
                 proc_text,
@@ -179,7 +181,7 @@ class LocalTTS:
                 self._f5_model,
                 self._f5_vocoder,
                 mel_spec_type="vocos",
-                nfe_step=32,
+                nfe_step=steps,
                 cfg_strength=2.0,
                 sway_sampling_coef=-1.0,
                 speed=1.0,
