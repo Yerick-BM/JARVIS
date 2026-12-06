@@ -172,8 +172,8 @@ class LocalTTS:
                 self._f5_ref_cache = (ref_text_raw, proc_audio, proc_text)
 
             _, proc_audio, proc_text = self._f5_ref_cache
-            # Use fewer diffusion steps on CPU so synthesis finishes in reasonable time
-            steps = 32 if self._f5_device == "cuda" else 8
+            # 16 steps is the minimum on CPU for intelligible speech (8 steps garbles phonemes)
+            steps = 32 if self._f5_device == "cuda" else 16
             audio_segment, final_sr, _ = infer_process(
                 proc_audio,
                 proc_text,
@@ -229,6 +229,8 @@ class LocalTTS:
         ps_cmd = (
             "Add-Type -AssemblyName System.Speech; "
             "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+            "try { $v = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.TwoLetterISOLanguageName -eq 'es' } | Select-Object -First 1; "
+            "if ($v) { $s.SelectVoice($v.VoiceInfo.Name) } } catch {}; "
             "$s.Rate = 1; "
             f"$s.Speak('{safe}')"
         )
